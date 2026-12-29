@@ -7,8 +7,8 @@ App independente, sem vínculo com a Energisa, a Neoenergia ou a ANEEL. Os resul
 ## Usar
 
 - **Sem instalar:** <https://ctdaeletrica.github.io/rede-eletrica-ms>
-- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.9.apk) (13 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
-- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.10.exe) (53 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
+- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.10.apk) (13 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
+- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.11.exe) (53 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
 
 ## Dados
 

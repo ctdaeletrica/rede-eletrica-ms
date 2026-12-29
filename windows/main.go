@@ -21,7 +21,7 @@ import (
 var arquivos embed.FS
 
 const (
-	versao = "1.10"
+	versao = "1.11"
 	// porta fixa: os projetos salvos ficam presos ao endereço da página
 	porta  = "47318"
 	host   = "127.0.0.1:" + porta

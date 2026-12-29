@@ -262,7 +262,58 @@ const tabCabo = v => `<dl>${porCabo(v).slice(0, 8).map(([n, d]) => `<dt>${esc(n)
 
 // painel: mostra uma coisa por vez
 let vista = 'inicio';
-const mostra = (v, t) => { vista = v; for (const i of ['inicio', 'ficha', 'opcoes']) $(i).hidden = i !== v; $('tit').textContent = t; $('perto').hidden = v !== 'ficha'; if ($('main').dataset.s === 'min' && v !== 'inicio') tamanho('meio'); $('fx').hidden = v === 'inicio' && !matchMedia('(max-width:759px)').matches; $('fx').textContent = v === 'inicio' ? 'Esconder' : 'Fechar'; $('tam').hidden = false; $('rol').scrollTop = 0; };
+// anotações da pessoa, uma por item do mapa. Ficam só neste aparelho: {chave: {c cidade, n nome do item, e endereço buscado, t texto, d data, ll}}
+let notas = {}, notaDe = null;
+const leNotas = () => { try { const v = JSON.parse(localStorage.getItem('rede-notas')); if (v && typeof v === 'object' && !Array.isArray(v)) notas = v; } catch {} };
+leNotas();
+const alvoNota = (tipo, id, n, ll, e = '', c = cid) => { notaDe = {k: `${c}|${tipo}|${id}`, c, n, e, ll: ll && [+(+ll[0]).toFixed(6), +(+ll[1]).toFixed(6)]}; };
+const gravaNota = (a, t) => {
+  leNotas(); const v = notas[a.k];
+  if (t.trim()) notas[a.k] = {c: a.c, n: a.n, e: v?.e || a.e, ll: a.ll, t, d: new Date().toLocaleDateString('sv')}; else delete notas[a.k];
+  let ok = true; try { localStorage.setItem('rede-notas', JSON.stringify(notas)); } catch { ok = false; }
+  poeNotas(); return ok;
+};
+const camN = L.layerGroup().addTo(map);
+const poeNotas = () => {
+  camN.clearLayers(); if (!on('cNO')) return;
+  for (const [k, v] of Object.entries(notas)) if (v.c === cid && v.ll) L.marker(v.ll, {icon: L.divIcon({className: 'np', iconSize: [26, 26], iconAnchor: [34, 34]}), title: 'Anotação: ' + v.t.slice(0, 80), alt: 'Anotação', zIndexOffset: 500}).on('click', () => abreNota(k)).addTo(camN);
+};
+const pintaNota = edita => {
+  const f = $('ficha'), a = notaDe; if (!a) return;
+  if (!edita && f.querySelector('#nota')) return;
+  let q = f.querySelector('#nota');
+  if (!q) {
+    q = document.createElement('div'); q.id = 'nota'; const h = f.querySelector('h2'), c = document.createElement('div'); c.className = 'cab';
+    f.prepend(c); if (h) c.append(h); c.insertAdjacentHTML('beforeend', '<button class="btn" id="nbt">Anotar</button>'); c.after(q); $('nbt').onclick = () => pintaNota('sim');
+  }
+  const v = notas[a.k], cel = matchMedia('(max-width:759px)').matches;
+  $('nbt').hidden = !!v || edita === 'sim';
+  if (edita !== 'sim') { q.innerHTML = v ? `<div class="nota"><b>Minha anotação</b><p>${esc(v.t)}</p><div class="row"><button class="btn" id="ned">Editar</button><small>${dataBr(v.d)}</small></div></div>` : ''; if (v) $('ned').onclick = () => pintaNota('sim'); return; }
+  q.innerHTML = `<div class="nota"><label for="ntx"><b>Minha anotação</b></label><textarea id="ntx" rows="4" maxlength="3000" placeholder="Ex.: poste trocado, transformador novo, falar com o vizinho"></textarea><p class="mut" id="nst" role="status">Fica só neste aparelho.</p><div class="row"><button class="btn on" id="nok">Salvar</button><button class="btn" id="nap"${v ? '' : ' hidden'}>Apagar</button></div></div>`;
+  const x = $('ntx'); x.value = v?.t || '';
+  const g = () => { const ok = gravaNota(a, x.value); $('nst').textContent = !ok ? 'Não consegui salvar neste aparelho. Copie o texto antes de sair.' : x.value.trim() ? 'Salvo neste aparelho.' : 'Fica só neste aparelho.'; $('nap').hidden = !x.value.trim(); return ok; };
+  x.oninput = g; // salva a cada letra: nada se perde se o app fechar
+  $('nok').onclick = () => { if (!g()) return; if (cel) tamanho('meio'); pintaNota('nao'); };
+  $('nap').onclick = e => { const b = e.currentTarget; if (b.dataset.c) { gravaNota(a, ''); if (cel) tamanho('meio'); return pintaNota('nao'); } b.dataset.c = 1; b.textContent = 'Confirmar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.c; b.textContent = 'Apagar'; } }, 4000); };
+  if (cel) tamanho('cheio');
+  x.focus({preventScroll: true}); q.scrollIntoView({block: 'nearest'});
+};
+// abre o item da anotação; se ele não existir mais na base, marca o ponto e mostra a anotação do mesmo jeito
+const abreNota = k => {
+  const v = notas[k]; if (!v) return; if (v.c !== cid) return vaiPara(v.c, {nt: k});
+  $('achados').innerHTML = ''; const [, tipo, ...r] = k.split('|'), id = r.join('|'), z = Math.max(17, map.getZoom()), eq = o => o.lat.toFixed(5) + ',' + o.lng.toFixed(5) === id, vai = f => o => { map.setView(v.ll, z); f(o); };
+  const [acha, f] = {T: [() => T.find(t => t.id === id), t => abre(t, true)], C: [() => base.E.find(eq), vai(chave)], S: [() => AS.find(eq), vai(subest)], O: [() => TO.find(eq), vai(torre)],
+    A: [() => base.F.findIndex(o => o[0] + '|' + o[1] === id) + 1, i => alim(i - 1)], X: [() => AT.find(l => l.t + '|' + l.kv === id), l => { alta(l); map.fitBounds(L.latLngBounds(AT.filter(o => o.r === l.r).flatMap(o => o.g)), {padding: [30, 30]}); }],
+    L: [() => { const p = map.project(v.ll, 0), m = 3 / 37500000, a = proxima(MT, p.x / 256, p.y / 256, m), b = proxima(BTf, p.x / 256, p.y / 256, m); return a || b ? [a, b] : null; }, vai(o => linhas(...o))]}[tipo] || [() => null];
+  const o = acha(); if (o) f(o); else if (v.ll) ponto(...v.ll, z); else return;
+  if (notaDe.k !== k) { notaDe = {k, c: v.c, n: v.n, e: v.e, ll: v.ll}; pintaNota('nao'); }
+};
+const listaNotas = () => {
+  const v = Object.entries(notas).sort((a, b) => b[1].d.localeCompare(a[1].d)); $('notas').hidden = !v.length; if (!v.length) return;
+  $('nqt').textContent = `Minhas anotações (${v.length})`;
+  lista($('nli'), '', v.map(([k, n]) => ({t: n.t.length > 90 ? n.t.slice(0, 90) + '…' : n.t, s: [n.e || n.n, n.c !== cid && cidade(n.c)?.nome].filter(Boolean).join(', '), f: () => abreNota(k)})));
+};
+const mostra = (v, t) => { vista = v; for (const i of ['inicio', 'ficha', 'opcoes']) $(i).hidden = i !== v; $('tit').textContent = t; $('perto').hidden = v !== 'ficha'; if ($('main').dataset.s === 'min' && v !== 'inicio') tamanho('meio'); $('fx').hidden = v === 'inicio' && !matchMedia('(max-width:759px)').matches; $('fx').textContent = v === 'inicio' ? 'Esconder' : 'Fechar'; $('tam').hidden = false; $('rol').scrollTop = 0; if (v === 'ficha') pintaNota(); if (v === 'inicio') listaNotas(); };
 const tamanho = s => { $('main').dataset.s = s; $('tam').textContent = {min: 'Mostrar', meio: 'Expandir', cheio: 'Reduzir'}[s]; if (s === 'min') $('fx').hidden = true; else if (vista !== 'inicio' || s === 'meio') $('fx').hidden = false; };
 
 const titulo = t => `${nf(t.kva, 1)} kVA ${TIPO[t.tipo] || ''}`;
@@ -379,7 +430,7 @@ const provavel = (lat, lng, r, aviso = '') => {
   if (feed >= 0) { feed = -1; }
   ponto(lat, lng);
   $('achados').innerHTML = '';
-  if (!v.length) { map.setView([lat, lng], 17); tituloFicha = 'Sem rede por perto'; $('ficha').innerHTML = `<p style="margin-top:8px"><strong>${esc(r)}</strong></p><p>Nenhuma rede de baixa tensão a menos de 100 m deste ponto. Pode ser área rural, atendimento em média tensão ou rede nova. Veja os transformadores mais próximos:</p>`; const o = cidadeEm(lat, lng); if (o && o.id !== cid) { $('ficha').innerHTML = `<p style="margin-top:8px"><strong>${esc(r)}</strong></p><p>Este ponto parece ser de ${esc(o.nome)}. O mapa aberto é o de ${esc(cidade(cid).nome)}.</p><div class="row"><button class="btn" id="voutra">Abrir ${esc(o.nome)} neste ponto</button></div>`; $('voutra').onclick = () => vaiPara(o.id, {ll: lat + ',' + lng, r, kw}); } mostra('ficha', tituloFicha); return; }
+  if (!v.length) { notaDe.e = r; map.setView([lat, lng], 17); tituloFicha = 'Sem rede por perto'; $('ficha').innerHTML = `<p style="margin-top:8px"><strong>${esc(r)}</strong></p><p>Nenhuma rede de baixa tensão a menos de 100 m deste ponto. Pode ser área rural, atendimento em média tensão ou rede nova. Veja os transformadores mais próximos:</p>`; const o = cidadeEm(lat, lng); if (o && o.id !== cid) { $('ficha').innerHTML = `<p style="margin-top:8px"><strong>${esc(r)}</strong></p><p>Este ponto parece ser de ${esc(o.nome)}. O mapa aberto é o de ${esc(cidade(cid).nome)}.</p><div class="row"><button class="btn" id="voutra">Abrir ${esc(o.nome)} neste ponto</button></div>`; $('voutra').onclick = () => vaiPara(o.id, {ll: lat + ',' + lng, r, kw}); } mostra('ficha', tituloFicha); return; }
   ende = {r, aviso, v, casa: [lat, lng], duv: v[1] && v[1].d - v[0].d < 10};
   abre(v[0].t);
   enquadra();
@@ -481,6 +532,7 @@ const abre = (t, vai) => {
   document.querySelectorAll('.abas button').forEach(b => b.onclick = () => { aba = b.dataset.a; pintaAba(t); $('rol').scrollTop = b.parentNode.offsetTop - 8; });
   $('outro')?.addEventListener('click', () => { abre(ende.v.find(o => o.t !== t).t); enquadra(); });
   pintaAba(t);
+  alvoNota('T', t.id, `Transformador de ${titulo(t)}, código ${t.id}`, [t.lat, t.lng], ende?.r);
   tituloFicha = ende ? (ende.v[0].t === t ? 'Transformador provável' : 'Segunda opção') : 'Transformador';
   $('perto').innerHTML = ''; $('achados').innerHTML = ''; mostra('ficha', tituloFicha); $('main').classList.add('sel'); legenda(); salva();
 };
@@ -492,12 +544,18 @@ const linhas = (m, b) => {
   $('ficha').innerHTML = `${m ? fio(m.l, true, 'Média tensão') + `<p>Alimentador <strong>${esc(base.F[m.l.k][0])}</strong>, subestação ${esc(nSE(base.F[m.l.k][1]))}</p>` : ''}${b ? fio(b.l, false, 'Baixa tensão') + `<p>Vem do transformador de <strong>${esc(titulo(T[b.l.k]))}</strong></p>` : ''}<div class="row">${b ? '<button class="btn" id="vt">Ver o transformador</button>' : ''}${m ? '<button class="btn" id="vf">Ver o alimentador inteiro</button>' : ''}</div><p class="mut">Fases, bitola e corrente são do cadastro da ${DI()}. Confira em campo antes de dimensionar.</p>`;
   if ($('vt')) $('vt').onclick = () => abre(T[b.l.k], true);
   if ($('vf')) $('vf').onclick = () => alim(m.l.k);
+  { // a linha não tem código na base: vale a anotação já feita a menos de 3 m deste trecho, senão o ponto tocado
+    const o = b || m, ll = volta(o.x, o.y), perto = Object.entries(notas).find(([k, v]) => v.c === cid && k.split('|')[1] === 'L' && [m, b].some(q => { if (!q) return false; const p = map.project(v.ll, 0); return maisPerto(q.l, p.x / 256, p.y / 256).d < 3 / 37500000; }));
+    alvoNota('L', ll.map(x => x.toFixed(5)).join(','), m && b ? 'Rede de média e baixa tensão' : m ? 'Rede de média tensão' : 'Rede de baixa tensão', ll);
+    if (perto) notaDe = {k: perto[0], c: cid, n: perto[1].n, e: '', ll: perto[1].ll};
+  }
   mostra('ficha', tituloFicha = m && b ? 'Redes neste ponto' : 'Rede neste ponto'); legenda();
 };
 const chave = q => {
   sel = null; ende = null; ref = null; pino.clearLayers(); marca.clearLayers(); trecho = [q]; const F = base.F[q.f], fixo = ['10', '12', '14'].includes(q.tipo);
   anel(q, 14);
   $('ficha').innerHTML = `<h2>${esc(EQUIP[q.tipo])}</h2><dl>${fixo ? '' : `<dt>Posição normal</dt><dd>${q.est === 'A' ? 'Aberta' : 'Fechada'}</dd>`}<dt>Tensão</dt><dd>${F?.[2] ? nf(F[2], 1) + ' kV' : 'Não informada'}</dd><dt>Alimentador</dt><dd>${esc(F ? F[0] : 'Não informado')}</dd></dl>${fixo ? '' : '<p class="mut">É a posição de operação normal no cadastro, não a de agora.</p>'}`;
+  alvoNota('C', q.lat.toFixed(5) + ',' + q.lng.toFixed(5), EQUIP[q.tipo], [q.lat, q.lng]);
   mostra('ficha', tituloFicha = 'Equipamento da rede'); legenda();
 };
 const alim = i => {
@@ -506,12 +564,14 @@ const alim = i => {
   const meu = MT.filter(l => l.k === i); realce(meu.map(l => l.g), 3); for (const l of meu) b.extend(l.g);
   if (b.isValid()) map.fitBounds(b, {padding: [20, 20]});
   $('ficha').innerHTML = `<h2>${elk() ? 'Alimentador ' : ''}${esc(F[0])}</h2><p>Subestação ${esc(nSE(F[1]))}</p><dl><dt>Tensão</dt><dd>${F[2] ? nf(F[2], 1) + ' kV' : 'Não informada'}</dd><dt>Transformadores</dt><dd>${nf(v.length)}</dd><dt>Potência somada</dt><dd>${nf(s('kva'))} kVA</dd><dt>Clientes ativos</dt><dd>${nf(s('uc'))} em baixa tensão</dd><dt>Solar</dt><dd>${nf(s('gk'))} kW em ${nf(s('gn'))} sistemas de baixa tensão</dd></dl><h3>Fases da média tensão</h3>${tabFase(meu)}<h3>Cabos da média tensão</h3>${tabCabo(meu)}<p class="mut">Só a parte dentro de ${esc(cidade(cid).nome)}. O mapa mostra apenas os transformadores deste alimentador.</p>`;
+  alvoNota('A', F[0] + '|' + F[1], 'Alimentador ' + F[0], null);
   $('achados').innerHTML = ''; mostra('ficha', tituloFicha = 'Alimentador'); aplica(); legenda();
 };
 const ponto = (lat, lng, z) => {
   sel = null; ende = null; feed = -1; marca.clearLayers(); $('ficha').innerHTML = ''; ref = L.latLng(lat, lng); pino.clearLayers();
   L.circleMarker(ref, {radius: 8, color: C.map, weight: 3, fillColor: C.ink, fillOpacity: 1, interactive: false}).addTo(pino);
   trecho = null; if (z) map.setView(ref, z);
+  alvoNota('P', lat.toFixed(5) + ',' + lng.toFixed(5), 'Ponto no mapa', [lat, lng], '', cidadeEm(lat, lng)?.id ?? cid);
   $('ficha').innerHTML = ''; mostra('ficha', tituloFicha = 'Transformadores próximos'); aplica(); legenda();
 };
 
@@ -618,6 +678,7 @@ const alta = l => {
     + (t?.n || g?.t ? bloco('Torres e postes', [['Quantidade', nf(t?.n || g.t)], ...(t ? t.m.map(([m, n]) => [esc(maiu(m)), nf(n)]) : []), ['Altura', t?.h ? `${nf(t.h[0], 1)} a ${nf(t.h[2], 1)} m, média ${nf(t.h[1], 1)} m` : '']]) : '')
     + (f ? bloco('Faixa de servidão', [['Largura', f.l ? nf(f.l, 1) + ' m' : ''], ...(f.m ? [['Campo elétrico', `${nf(f.e, 2)} kV/m (limite ${nf(f.le, 2)})`], ['Campo magnético', `${nf(f.b, 2)} µT (limite ${nf(f.lb)})`], ['Como foi obtido', {M: 'Medido', C: 'Calculado'}[f.m] ? {M: 'Medido', C: 'Calculado'}[f.m] + (f.a ? ' em ' + f.a : '') : 'Medido e calculado']] : [])]) : '')
     + `<p class="mut">${i.w === 'OSM' ? `Fonte: OpenStreetMap${g?.t ? ' e ANEEL/SIGET' : ''}${i.u ? ' e ANEEL (ato)' : ''}. A bitola do cabo desta linha não é publicada.` : k ? `Fonte: ANEEL/BDGD 12/2025${f ? ' e GCEM' : ''}. Bitola, corrente e torres são do cadastro da ${i.w === 'ELK' ? 'Neoenergia Elektro' : 'Energisa'}.` : `Fonte: EPE${o ? ', ONS' : ''}${g || o?.s ? ', ANEEL/SIGET' : ''}${f ? ', ANEEL/GCEM' : ''}. A bitola desta linha não é publicada.`} O que não aparece aqui a fonte não informa.</p>`;
+  alvoNota('X', l.t + '|' + l.kv, 'Linha ' + l.t, null);
   mostra('ficha', tituloFicha = 'Transmissão'); legenda(); salva();
 };
 const subest = s => {
@@ -630,6 +691,7 @@ const subest = s => {
     + (i.a ? `<h3>Alimentadores (${i.a.length})</h3><p>${esc(i.a.join(', '))}</p>` : '')
     + `<p class="mut">Fonte: ${{BDGD: 'ANEEL/BDGD 12/2025', ELK: 'ANEEL/BDGD 12/2025, cadastro da Neoenergia Elektro', EPE: i.w ? 'EPE, ONS e ANEEL/BDGD 12/2025 (Neoenergia Elektro)' : i.t ? 'EPE e ONS' : 'EPE', OSM: i.w ? 'OpenStreetMap e ANEEL/BDGD 12/2025 (Neoenergia Elektro)' : 'OpenStreetMap. Não está no cadastro de subestações que a Energisa mandou para a ANEEL, por isso há menos dados'}[s.f]}.</p>`;
   if (v.size) lista($('sl'), '', [...v.values()].map(l => ({t: l.t, s: l.kv ? l.kv + ' kV' : '', f: () => alta(l)})));
+  alvoNota('S', s.lat.toFixed(5) + ',' + s.lng.toFixed(5), 'Subestação ' + s.t, [s.lat, s.lng]);
   mostra('ficha', tituloFicha = 'Subestação'); legenda(); salva();
 };
 const torre = q => {
@@ -637,6 +699,7 @@ const torre = q => {
   const t = TT[q.k], v = new Map(), m = 15 / 37500000; for (const l of AT) { if (v.has(l.r) || l.c < q.x - m || l.a > q.x + m || l.d < q.y - m || l.b > q.y + m) continue; if (maisPerto(l, q.x, q.y).d < m) v.set(l.r, l); }
   $('ficha').innerHTML = `<h2>${t[2] ? nf(t[2], 1) + ' m de altura' : 'Torre ou poste'}</h2>` + dl([['Material', maiu(t[0]) || 'não informado'], ['Estrutura', maiu(t[1]) || 'não informada'], ['Esforço', t[3] ? nf(t[3]) + ' daN' : 'não informado'], ['Coordenadas', `${q.lat.toFixed(5)}, ${q.lng.toFixed(5)}`]]) + (v.size ? '<h3>Linhas nesta torre</h3><div id="sl"></div>' : '') + '<p class="mut">Fonte: ANEEL/BDGD 12/2025.</p>';
   if (v.size) lista($('sl'), '', [...v.values()].map(l => ({t: l.t, s: l.kv ? l.kv + ' kV' : '', f: () => alta(l)})));
+  alvoNota('O', q.lat.toFixed(5) + ',' + q.lng.toFixed(5), 'Torre ou poste de alta tensão', [q.lat, q.lng]);
   mostra('ficha', tituloFicha = 'Torre de alta tensão'); legenda();
 };
 map.on('contextmenu', e => provavel(e.latlng.lat, e.latlng.lng, 'Ponto marcado no mapa'));
@@ -660,6 +723,13 @@ const mudaF = () => { marcaF(); guardaF(); rede.redraw(); legenda(); };
 for (const i of [...CAM, ...SUB]) $(i).onchange = mudaF;
 try { $('cFA').checked = localStorage.getItem('rede-fases') !== '0'; } catch {}
 $('cFA').onchange = () => { try { localStorage.setItem('rede-fases', on('cFA') ? '1' : '0'); } catch {} rede.redraw(); };
+try { $('cNO').checked = localStorage.getItem('rede-notas-ver') !== '0'; } catch {}
+$('cNO').onchange = () => { try { localStorage.setItem('rede-notas-ver', on('cNO') ? '1' : '0'); } catch {} poeNotas(); };
+$('ncop').onclick = async () => {
+  const tx = Object.values(notas).map(n => [cidade(n.c)?.nome, n.n, n.e, n.ll?.join(', '), dataBr(n.d)].filter(Boolean).join(' | ') + '\n' + n.t).join('\n\n'); let ok = true;
+  try { await navigator.clipboard.writeText(tx); } catch { const i = document.createElement('textarea'); i.value = tx; document.body.append(i); i.select(); ok = document.execCommand('copy'); i.remove(); }
+  $('ncop').textContent = ok ? 'Copiado' : 'Não consegui copiar'; setTimeout(() => $('ncop').textContent = 'Copiar todas', 3000);
+};
 $('bleg').onclick = () => { const a = $('main').classList.toggle('leg'); $('bleg').textContent = a ? 'Fechar legenda' : 'Legenda'; $('bleg').setAttribute('aria-expanded', a); };
 // escolher um tipo no filtro liga a camada dele
 for (const [i, c] of [['dSE', 'cSE'], ['kAT', 'cAT'], ['kMT', 'cMT'], ['fMT', 'cMT'], ['fBT', 'cBT'], ['tEQ', 'cEQ']]) $(i).addEventListener('change', () => { if (V(i) && !on(c)) { $(c).checked = true; mudaF(); } });
@@ -776,11 +846,12 @@ const ro = new ResizeObserver(() => map.invalidateSize({pan: false})); ro.observ
     try { const f = JSON.parse(sessionStorage.getItem('rede-filtros')); if (f) { CAM.forEach((i, n) => $(i).checked = f[0][n]); SUB.forEach((i, n) => { $(i).value = f[1][n]; if ($(i).selectedIndex < 0) $(i).value = ''; }); } } catch {}
     marcaF(); vis = T; rede.addTo(map); legenda();
     const s = g?.id && T.find(x => x.id === g.id);
-    aplica();
+    aplica(); poeNotas(); if (vista === 'inicio') listaNotas();
     const alvo = (pedido.get('ll') || '').split(',').map(Number); try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch {}
     if (+pedido.get('kw') > 0) kw = Math.min(+pedido.get('kw'), 5000);
     if (alvo.length === 2 && alvo.every(Number.isFinite)) provavel(...alvo, pedido.get('r') || 'Ponto no mapa');
     else if (pedido.get('b')) { $('busca').value = pedido.get('b'); $('busca').focus(); $('busca').oninput(); }
+    else if (pedido.get('nt') && notas[pedido.get('nt')]?.c === cid) abreNota(pedido.get('nt'));
     else if (s) abre(s);
     $('load').remove();
   } catch (e) { $('load').innerHTML = '<strong>Não foi possível carregar os dados</strong><span>Confira a conexão e recarregue a página.</span>'; console.error(e); }
