@@ -1,0 +1,1 @@
+<resources><color name="fundo">#2456A6</color><style name="App" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar"><item name="android:statusBarColor">#2456A6</item><item name="android:windowLightStatusBar">false</item></style></resources>

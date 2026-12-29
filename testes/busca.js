@@ -1,0 +1,11 @@
+// testa a função real de app.js com erros de digitação em massa
+const fs=require('fs');const D='/home/user/rede-energisa-cg/';const src=fs.readFileSync(D+'app.js','utf8');
+const pega=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
+const cod=pega('const norm =','const nome =')+pega('const nome =','const solto')+pega('const TIPOS =','const abre =')
+const R0=JSON.parse(fs.readFileSync(D+'dados/enderecos.json'));
+const api=new Function('baixa','provavel','ponto','$','let ruas=null;'+cod+';return {enderecos,carregaRuas,norm}');
+let n=0;(async()=>{const {enderecos,carregaRuas,norm}=api(async()=>R0,()=>{},()=>{},()=>({}));const R=await carregaRuas();
+for(const q of ['Rua Marquês de Recife 866','marques recife 866','av marques do recife 866','rua marqes do resife, 866','Rua Marquês de Recife, 866 - Tijuca, Campo Grande - MS','rua marques de recife tijuca 866','rua marques do recife','rua 14 de julho 1500','14 de julho','treze de maio 2500','rua 26 de agosto 384 centro','av. afonso pena, 3004','rua luis carlos 100','bahia 500','rua joaquim murtinho 500 casa 2','rua xyzabc 3','rua'])console.log(q,'=>',enderecos(norm(q),R).slice(0,3).map(x=>x.t+' ('+x.s+')').join(' | '));
+let sd=7;const rnd=k=>(sd=(sd*48271)%2147483647)%k;const am=[];while(am.length<400){const r=R[rnd(R.length)];const i=rnd(r.f.length/4)*4;if(r.f[i]>0&&r.ps.some(x=>x.length>4))am.push([r,r.f[i]])}
+const T={exato:t=>t,preposicao:t=>t.replace(/ (DE|DO|DA|DOS|DAS) /g,m=>m===' DE '?' DO ':' DE '),letra_trocada:t=>{const w=t.split(' ');let k=w.reduce((a,x,i)=>x.length>w[a].length?i:a,w.length-1);const p=1+rnd(w[k].length-1);w[k]=w[k].slice(0,p)+'X'+w[k].slice(p+1);return w.join(' ')},letra_faltando:t=>{const w=t.split(' ');let k=w.reduce((a,x,i)=>x.length>w[a].length?i:a,w.length-1);const p=1+rnd(w[k].length-1);w[k]=w[k].slice(0,p)+w[k].slice(p+1);return w.join(' ')},sem_tipo:t=>t.split(' ').slice(1).join(' ')};
+for(const [k,f] of Object.entries(T)){let a=0,b=0,mx=0;for(const [r,m] of am){const t0=performance.now();const v=enderecos(f(r.n)+' '+m,R);mx=Math.max(mx,performance.now()-t0);const j=v.findIndex(x=>x.t===r.t+', '+m);if(j===0)a++;if(j>=0&&j<10)b++}console.log(k,'1º lugar',(a/4).toFixed(1)+'%','na lista',(b/4).toFixed(1)+'%','máx ms',mx.toFixed(0))}})()

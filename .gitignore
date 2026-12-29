@@ -1,0 +1,10 @@
+*.apk
+*.jks
+senha.txt
+__pycache__/
+windows/www/
+windows/*.syso
+*.exe
+analises/
+normas/
+ABRIR-MAPA.html
