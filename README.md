@@ -4,6 +4,12 @@ Mapa da rede de distribuição das 74 cidades atendidas pela Energisa em Mato Gr
 
 App independente, sem vínculo com a Energisa ou a ANEEL. Os resultados são estimativas para triagem: quem decide é a distribuidora, no orçamento de conexão.
 
+## Usar
+
+- **Sem instalar:** <https://ctdaeletrica.github.io/rede-eletrica-ms>
+- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.5.apk) (12 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
+- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.6.exe) (49 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
+
 ## Dados
 
 - Rede, consumo e geração: ANEEL, Base de Dados Geográfica da Distribuidora (BDGD), Energisa MS, posição de 31/12/2025.
