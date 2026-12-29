@@ -1,18 +1,18 @@
 # Rede elétrica MS
 
-Mapa da rede de distribuição das 74 cidades atendidas pela Energisa em Mato Grosso do Sul, com as linhas de transmissão. Escolha a cidade, digite um endereço e veja o transformador provável, o cabo e a tensão da rede, o carregamento estimado e se um projeto solar em kW cabe nele.
+Mapa da rede de distribuição das 79 cidades de Mato Grosso do Sul, 74 da Energisa e 5 da Neoenergia Elektro, com as linhas de transmissão. Escolha a cidade, digite um endereço e veja o transformador provável, o cabo e a tensão da rede, o carregamento estimado e se um projeto solar em kW cabe nele.
 
-App independente, sem vínculo com a Energisa ou a ANEEL. Os resultados são estimativas para triagem: quem decide é a distribuidora, no orçamento de conexão.
+App independente, sem vínculo com a Energisa, a Neoenergia ou a ANEEL. Os resultados são estimativas para triagem: quem decide é a distribuidora, no orçamento de conexão.
 
 ## Usar
 
 - **Sem instalar:** <https://ctdaeletrica.github.io/rede-eletrica-ms>
-- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.6.apk) (12 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
-- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.7.exe) (49 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
+- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.7.apk) (13 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
+- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.8.exe) (53 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
 
 ## Dados
 
-- Rede, consumo e geração: ANEEL, Base de Dados Geográfica da Distribuidora (BDGD), Energisa MS, posição de 31/12/2025.
+- Rede, consumo e geração: ANEEL, Base de Dados Geográfica da Distribuidora (BDGD), Energisa MS e Neoenergia Elektro (Três Lagoas, Selvíria, Anaurilândia, Brasilândia e Santa Rita do Pardo), posição de 31/12/2025.
 - Endereços: IBGE, CNEFE 2022.
 - Linhas de 69 e 138 kV, com cabo, torres e subestações: a mesma BDGD e a da Neoenergia Elektro (Três Lagoas, Selvíria e Brasilândia), posição de 31/12/2025.
 - Linhas de 230 kV ou mais: traçado da EPE (WebMap), capacidade e parâmetros do ONS, condutores por fase e torres do SIGET (ANEEL).
@@ -31,6 +31,8 @@ Para atualizar, baixe a BDGD em <https://dadosabertos-aneel.opendata.arcgis.com>
 pip install pyogrio pandas shapely
 python extrair.py Energisa_MS.gdb dados
 python carregamento.py Energisa_MS.gdb dados
+python extrair.py Elektro.gdb dados 5000807 5002308 5007554 5007802 5008305
+python carregamento.py Elektro.gdb dados 5000807 5002308 5007554 5007802 5008305
 python enderecos.py PASTA_CNEFE dados
 python cidades.py municipios.json dados
 python transmissao.py Energisa_MS.gdb linhas.json subestacoes.json osm.json ms.json PASTA_PUB dados Elektro.gdb

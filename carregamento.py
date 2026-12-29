@@ -4,7 +4,7 @@
 - Pico máximo: soma das demandas individuais, Dm = C / (FC x FP x 730), com C = maior mês dos últimos três (Tabela 01, p. 161).
   A Tabela 03 não traz fator de carga residencial: usa o da curva típica de cada cliente. Não desconta a diversidade.
 - FP 0,95 para residência e comércio e 0,92 para indústria (Tabela 01). Iluminação pública: 0,92, que é escolha nossa.
-uso: python carregamento.py BDGD PASTA_DADOS [código_ibge ...]   (sem código, todas as pastas de PASTA_DADOS)
+uso: python carregamento.py BDGD PASTA_DADOS [código_ibge ...]   (sem código, todas as da Energisa em PASTA_DADOS)
 Saída <código>/carga.json, uma linha por transformador, na mesma ordem de transformadores.json:
 [pico provável kVA, hora do pico, menor consumo típico kW entre 10h e 14h, kWh do mês de maior consumo, pico máximo kVA]"""
 import sys,json,os,numpy as np,pandas as pd
@@ -12,6 +12,8 @@ from bdgd import abre
 rd=abre(sys.argv[1]); saida=sys.argv[2]
 E=[f'ENE_{i:02}' for i in range(1,13)]; P=[f'POT_{i:02}' for i in range(1,97)]
 c=rd('CRVCRG').set_index(['COD_ID','TIP_DIA'])[P]
+# na base da Elektro o último quarto de hora vem zerado em todas as curvas, até na iluminação: usa a média dos vizinhos
+if (c.POT_96==0).all(): c['POT_96']=(c.POT_95+c.POT_01)/2
 def gera(mun,out):
     u=rd('UCBT_tab',['UNI_TR_MT','TIP_CC','SIT_ATIV','CLAS_SUB','MUN']+E,mun); ip=rd('PIP',['UNI_TR_MT','TIP_CC','SIT_ATIV','MUN']+E,mun)
     ids=[r[0] for r in json.load(open(out+'/transformadores.json',encoding='utf-8'))]; ix={k:i for i,k in enumerate(ids)}
@@ -35,4 +37,4 @@ def gera(mun,out):
     rec=(L.sum(3)*.25*np.array([5/7,1/7,1/7])).sum(2)*dias; erro=abs(rec-M).max()
     with open(out+'/carga.json','w',encoding='utf-8',newline='\n') as a: a.write('[\n'+',\n'.join(json.dumps([round(float(pk[i]),1),int(h[i]),round(float(mid[i]),1),int(round(M[i].max())),round(float(hi[i]),1)],separators=(',',':')) for i in range(len(ids)))+'\n]')
     return (pk>0).sum(),n,M.sum(),erro
-for m in sys.argv[3:] or sorted(d for d in os.listdir(saida) if d.isdigit()): print(m,'com carga %d de %d, %.0f kWh no ano, erro máximo de energia %.3f kWh'%gera(m,f'{saida}/{m}'),flush=True)
+for m in sys.argv[3:] or sorted(d for d in os.listdir(saida) if d.isdigit() and '"dist":"ELK"' not in open(f'{saida}/{d}/base.json',encoding='utf-8').read(40)): print(m,'com carga %d de %d, %.0f kWh no ano, erro máximo de energia %.3f kWh'%gera(m,f'{saida}/{m}'),flush=True)
