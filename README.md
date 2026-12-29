@@ -1,14 +1,14 @@
 # Rede elétrica MS
 
-Mapa da rede de distribuição das 79 cidades de Mato Grosso do Sul, 74 da Energisa e 5 da Neoenergia Elektro, com as linhas de transmissão. Escolha a cidade, digite um endereço e veja o transformador provável, o cabo e a tensão da rede, o carregamento estimado e se um projeto solar em kW cabe nele.
+Mapa da rede de distribuição das 79 cidades de Mato Grosso do Sul, 74 da Energisa e 5 da Neoenergia Elektro, com as linhas de transmissão. Digite a cidade e um endereço e veja o transformador provável, o cabo e a tensão da rede, o carregamento estimado e se um projeto solar em kW cabe nele.
 
 App independente, sem vínculo com a Energisa, a Neoenergia ou a ANEEL. Os resultados são estimativas para triagem: quem decide é a distribuidora, no orçamento de conexão.
 
 ## Usar
 
 - **Sem instalar:** <https://ctdaeletrica.github.io/rede-eletrica-ms>
-- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.7.apk) (13 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
-- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.8.exe) (53 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
+- **Android:** [baixar o APK](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.8.apk) (13 MB). Se tiver a versão antiga, "Rede CG", desinstale antes.
+- **Windows:** [baixar o programa](https://github.com/ctdaeletrica/rede-eletrica-ms/raw/downloads/rede-ms-1.9.exe) (53 MB) e abrir com dois cliques. O Windows pode avisar que ele não tem assinatura digital.
 
 ## Dados
 

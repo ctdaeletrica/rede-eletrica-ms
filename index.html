@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="lib/leaflet.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#15181d,#f1f2f4);--mut:light-dark(#575e69,#a9b0bb);--line:light-dark(#d9dce1,#343a44);--soft:light-dark(#f1f2f4,#20252d);
---map:light-dark(#f7f6f3,#0e1115);--mt:light-dark(#2456a6,#6fa0ee);--bt:light-dark(#8fd19e,#2f7d4a);--at:light-dark(#7a2fb5,#c48bff);--tr:light-dark(#e2571e,#ff7d42);--hi:light-dark(#c2006b,#ff5fb0);
+--map:light-dark(#f7f6f3,#0e1115);--mt:light-dark(#2456a6,#6fa0ee);--bt:light-dark(#8fd19e,#2f7d4a);--at:light-dark(#7a2fb5,#c48bff);--tr:light-dark(#e2571e,#ff7d42);--hi:#ffe600;--hc:#000;
 --s0:light-dark(#8d95a1,#76808e);--s1:light-dark(#e0a100,#ffd257);--s2:light-dark(#e2571e,#ff8a3d);--s3:light-dark(#a80f2e,#ff4d5e);--ok:light-dark(#0b7d74,#4cc9bd)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
-claude-header{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 16px;border-bottom:1px solid var(--line)}
-#lcid{display:flex;align-items:center;gap:8px;padding:4px 0}#lcid select{width:auto;max-width:52vw;font-weight:600}
+claude-header{position:relative;z-index:1200;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 16px;border-bottom:1px solid var(--line)}
+#lcid{display:flex;align-items:center;gap:8px;padding:4px 0}#cid{width:260px;font-weight:600}#lc{position:absolute;right:16px;top:100%;width:300px;max-width:calc(100vw - 24px);max-height:min(60vh,440px);overflow:auto;background:var(--bg);border:1px solid var(--mut);border-radius:6px;box-shadow:0 10px 24px #0005;padding:0 12px}#lc .item{min-height:48px}#lc .item:last-child{border:0}#lc .on{background:var(--soft);box-shadow:inset 4px 0 var(--ink);padding-left:12px}#lc p{padding:12px 0}
 h1{font-size:16px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{display:grid;grid-template:auto minmax(0,1fr)/390px minmax(0,1fr);height:100%;min-height:0}
 #top{grid-area:1/1;position:relative;z-index:1100;padding:12px 16px;border-right:1px solid var(--line);background:var(--bg)}
@@ -44,11 +44,11 @@ dl{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);margin:12px 
 .bar{height:14px;background:var(--soft);border-radius:3px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%}
 fieldset{border:0;padding:0;margin:12px 0 0}legend,label.l{font-weight:600;font-size:15px;padding:0;margin:10px 0 5px;display:block}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:14px}.chk input{width:20px;height:20px;accent-color:var(--mt)}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:14px}.chk input{flex:none;width:20px;height:20px;accent-color:var(--mt)}
 .cam{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}.cam .chk{margin:0;flex:1}.cam .btn{flex:none;padding:4px 12px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:1.2em;font-size:20px}details[open]>summary::before{content:"–"}
 #leg{position:absolute;left:10px;bottom:10px;z-index:500;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;max-width:calc(100% - 80px);pointer-events:none}#leg small{color:var(--mut);font-size:13px}
-#leg span{display:flex;align-items:center;gap:7px}#leg i{width:12px;height:12px;border-radius:50%}#leg i.sq{border-radius:0}#leg i.ln{height:3px;border-radius:0;width:20px;flex:none;margin-left:-3px}#leg i.gr{height:8px}
+#leg span{display:flex;align-items:center;gap:7px}#leg i{width:12px;height:12px;border-radius:50%}#leg i.sq{border-radius:0}#leg i.ln{height:3px;border-radius:0;width:20px;flex:none;margin-left:-3px}#leg i.gr{height:8px}#leg i[style*="--hi"]{outline:1.5px solid #000}#bleg{display:none}
 #ctl{position:absolute;right:10px;top:10px;z-index:500;display:flex;gap:8px}
 #ctl select{width:auto;max-width:170px;font-weight:600}
 .sinal{border-radius:6px;padding:12px 14px;margin:12px 0;background:var(--soft)}.sinal b{display:flex;align-items:center;gap:9px;font-size:20px}.sinal i{width:16px;height:16px;border-radius:50%;flex:none}.sinal p{font-size:15px}
@@ -60,7 +60,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .leaflet-control-scale-line{background:var(--bg)!important;color:var(--ink)!important;border-color:var(--mut)!important;text-shadow:none!important}
 .leaflet-control-attribution{background:var(--bg)!important;color:var(--mut);font-size:13px}
 [hidden]{display:none!important}
-@media(max-width:759px){main{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}#top{border:0;padding:8px 12px}#mapa{grid-area:2/1}#side{grid-area:3/1;border:0;height:44vh}main[data-s=cheio] #side{height:76vh}main[data-s=min] #side{height:auto}main[data-s=min] #rol{display:none}#barra{touch-action:none}#barra .btn{padding-inline:10px}#barra b{font-size:16px}#leg{font-size:13px}main.sel #leg .pt{display:none}}
+@media(max-width:759px){main{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}#top{border:0;padding:8px 12px}#mapa{grid-area:2/1}#side{grid-area:3/1;border:0;height:44vh}main[data-s=cheio] #side{height:76vh}main[data-s=min] #side{height:auto}main[data-s=min] #rol{display:none}#barra{touch-action:none}#barra .btn{padding-inline:10px}#barra b{font-size:16px}#leg{font-size:13px}main.sel #leg .pt{display:none}#lcid label{display:none}h1{flex:none}#lcid{flex:1;justify-content:flex-end}#cid{width:100%;max-width:240px}#lc{right:12px}#bleg{display:inline-flex;position:absolute;left:10px;bottom:28px;z-index:500}#leg{display:none;bottom:80px}main.leg #leg{display:block}}
 #ctl .btn{white-space:nowrap}#rol{position:relative}
 @media(min-width:760px){#tam{display:none}}
 #ctl{display:flex;gap:8px}[hidden]{display:none!important}
@@ -71,7 +71,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 dialog{width:min(720px,92vw);border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:20px 24px}dialog h2{margin-top:0}dialog::backdrop{background:#0008}
 @media(max-width:759px){#bproj,#proj,.pc{display:none!important}}
 </style></head><body>
-<claude-header><h1>Rede elétrica MS</h1><label id="lcid">Cidade <select id="cid"></select></label></claude-header>
+<claude-header><h1>Rede elétrica MS</h1><div id="lcid"><label for="cid">Cidade</label><input type="search" id="cid" placeholder="Digite a cidade" role="combobox" aria-expanded="false" aria-controls="lc" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" disabled><div id="lc" role="listbox" aria-label="Cidades" hidden></div></div></claude-header>
 <main id="main" data-s="meio">
 <section id="top" aria-label="Busca">
  <div class="busca"><input type="search" id="busca" placeholder="Digite a rua e o número" aria-label="Buscar endereço, bairro, CEP, alimentador, código do transformador ou coordenada" autocomplete="off" enterkeyhint="search"><button class="btn" id="gps" hidden>GPS</button></div>
@@ -81,7 +81,7 @@ dialog{width:min(720px,92vw);border:1px solid var(--line);border-radius:8px;back
  <div id="barra"><b id="tit">Como usar</b><button class="btn" id="tam">Expandir</button><button class="btn" id="fx" aria-label="Fechar">Fechar</button></div>
  <div id="rol">
  <div id="inicio">
-  <ol class="passos"><li><strong>Escolha a cidade</strong> no alto da tela.</li><li><strong>Digite o endereço</strong> no campo de busca.</li><li>Veja no mapa <strong>o transformador provável</strong> e a rede que passa na frente.</li><li>Informe <strong>os kW do projeto</strong> para saber se cabe.</li></ol>
+  <ol class="passos"><li><strong>Digite a cidade</strong> no alto da tela.</li><li><strong>Digite o endereço</strong> no campo de busca.</li><li>Veja no mapa <strong>o transformador provável</strong> e a rede que passa na frente.</li><li>Informe <strong>os kW do projeto</strong> para saber se cabe.</li></ol>
   <div class="row"><button class="btn" id="ex">Ver um exemplo</button><button class="btn" id="abreop">Cores, camadas e filtros</button></div>
   <p class="mut">Você também pode tocar em um transformador, em uma linha para ver o cabo e a tensão, ou segurar o dedo em qualquer ponto do mapa.</p>
   <details><summary>Sobre os dados</summary><p class="mut">App independente, sem vínculo com a Energisa, a Neoenergia ou a ANEEL.</p><p class="mut">Fonte: ANEEL, Base de Dados Geográfica da Distribuidora (BDGD), Energisa MS (74 cidades) e Neoenergia Elektro (Três Lagoas, Selvíria, Anaurilândia, Brasilândia e Santa Rita do Pardo), posição de 31/12/2025. Obras posteriores não aparecem e o cadastro pode ter erros: confirme em campo. O código mostrado é o da base e pode ser diferente da placa no poste.</p><p class="mut">Linhas de 230 kV ou mais: traçado da EPE, capacidade do ONS, condutores por fase e torres do SIGET (ANEEL). Faixa de servidão e campos elétrico e magnético: GCEM (ANEEL). Linhas de Três Lagoas, Selvíria e Brasilândia: BDGD da Neoenergia Elektro, 31/12/2025. Subestações de usinas e indústrias, as que faltam no cadastro da Energisa linhas de 138 kV de usinas e outras empresas e a tensão de algumas linhas: © colaboradores do OpenStreetMap, licença ODbL.</p><p class="mut">Nas cinco cidades da Neoenergia Elektro, o limite de carregamento e a chance de obra usam regras e casos da Energisa, só como referência. O cadastro de cabos da Elektro tem erros: mostra cabo de 336 a 636 MCM em boa parte da baixa tensão, e o cabo mais comum da média tensão aparece como 50 e como 240 mm². O app mostra o que está lá, com aviso. A bitola vem do código patrimonial da ANEEL. A corrente do cabo não aparece quando o cadastro traz só 1 A. As subestações vêm com a sigla da Elektro. As curvas de consumo dela vêm sem o último quarto de hora do dia: o app usa a média dos vizinhos.</p><p class="mut">Bairro e CEP são os mais comuns entre os clientes de cada transformador. </p><p class="mut">Carregamento é estimativa, não medição, com critérios da NDU 006 da Energisa (versão 7.0, de 12/2024). Pico provável: consumo mensal dos clientes ativos de baixa tensão distribuído pelas curvas típicas da base da ANEEL, mais a iluminação pública, no horário de ponta do transformador. Pico máximo: soma do pico de cada cliente, como se todos usassem juntos (Tabela 01 da norma, com o fator de carga da curva típica). Limite: 100% da potência depois de 10 anos de crescimento (páginas 109 e 110). O app usa o menor fator da norma, 1,1. A Energisa pode usar um maior na região, e o limite é 95% nos transformadores autoprotegidos, que a base não identifica.</p><p class="mut">A sobra ao meio-dia supõe toda a potência solar gerando ao mesmo tempo, menos o consumo médio do mês de maior consumo. O dia de menor consumo usa o menor consumo típico entre 10h e 14h. O limite de 80% é uma margem do app, não uma regra da Energisa. A chance de obra compara o projeto com cartas da Energisa MS de 2023 a 2026. Quase todos os projetos acima de 50 kW em baixa tensão tiveram obra, e também um de 30 kW em transformador de 30 kVA. Até 25 kW, com o projeto menor que o transformador, não houve. Pedidos de 2026 e a tensão na rede não entram na conta.</p><p class="mut">O transformador do endereço é o da rede de baixa tensão mais próxima. Num teste com 20 mil endereços, ele atendia clientes do mesmo CEP em 94% dos casos. Confirme em campo. Endereços: IBGE, CNEFE 2022.</p></details>
@@ -98,6 +98,7 @@ dialog{width:min(720px,92vw);border:1px solid var(--line);border-radius:8px;back
   <div class="cam"><label class="chk"><input type="checkbox" id="cTR" checked>Transformadores</label><button class="btn" data-so="cTR" aria-label="Mostrar só: Transformadores">Só este</button></div>
   <div class="cam"><label class="chk"><input type="checkbox" id="cEQ" checked>Chaves e religadores</label><button class="btn" data-so="cEQ" aria-label="Mostrar só: Chaves e religadores">Só este</button></div>
   <div class="cam"><label class="chk"><input type="checkbox" id="cBR" checked>Nomes dos bairros</label><button class="btn" data-so="cBR" aria-label="Mostrar só: Nomes dos bairros">Só este</button></div>
+  <div class="cam"><label class="chk"><input type="checkbox" id="cFA" checked>Fases escritas na rede (trifásica, bifásica, monofásica)</label></div>
   <div class="cam" id="lRua" hidden><label class="chk"><input type="checkbox" id="cRua" checked>Ruas no fundo</label></div>
   <div class="row"><button class="btn" id="tudo">Mostrar tudo</button></div>
   <h3>Filtrar as redes</h3>
@@ -124,7 +125,7 @@ dialog{width:min(720px,92vw);border:1px solid var(--line);border-radius:8px;back
 </section>
 <section id="mapa" aria-label="Mapa"><div id="map"></div>
  <div id="ctl"><button class="btn" id="bproj" hidden>Meus projetos</button><button class="btn" id="camadas">Filtros</button></div>
- <div id="leg"></div>
+ <button class="btn" id="bleg" aria-controls="leg" aria-expanded="false">Legenda</button><div id="leg"></div>
  <div id="load"><strong id="carga">Carregando a rede</strong><span id="prog">0 MB</span></div>
 </section>
 <section id="proj" aria-label="Meus projetos" hidden>
