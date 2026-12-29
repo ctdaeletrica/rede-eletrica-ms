@@ -352,6 +352,28 @@ const candidatos = (lat, lng) => {
   comBT ??= new Set(BT.map(l => l.k));
   return T.filter(t => t.uc && !comBT.has(t.i)).map(t => ({t, d: Math.hypot(t.x - x, t.y - y) * mx1, l: null, p: [t.lat, t.lng], so: true})).filter(o => o.d <= 100).sort((a, b) => a.d - b.d).slice(0, 2);
 };
+// coordenada digitada ou colada: decimal (-20.4697, -54.6201) ou graus, minutos e segundos (20°28'11"S 54°37'12"W).
+// Devolve null se não for coordenada; {fora} se for, mas não for em Mato Grosso do Sul.
+const lerCoord = q => {
+  const t = norm(q).replace(/[º˚]/g, '°').replace(/[′’‘´`]/g, "'").replace(/[″“”]|''/g, '"').replace(/[−–]/g, '-').replace(/\s*(?:LATITUDE|LONGITUDE|LAT|LONG|LNG|LON)\b\.?\s*[:=]?\s*/g, ' ').replace(/^[\s(]+|[\s).]+$/g, '');
+  const n = '([-+]?)\\s*(?:(\\d{1,3}(?:[.,]\\d+)?)\\s*°\\s*(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*\'\\s*(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*"?)?)?|(\\d{1,3}[.,]\\d+))', h = '\\s*([NSLEOW])', sep = '(?:\\s*[,;/]\\s*|\\s+|(?=-))';
+  let m, a, b;
+  const um = (sinal, g, mi, se, d, letra = '') => {
+    const f = x => x ? +x.replace(',', '.') : 0, v = d ? f(d) : f(g) + f(mi) / 60 + f(se) / 3600;
+    return f(mi) >= 60 || f(se) >= 60 ? null : {v: sinal === '-' || /[SOW]/.test(letra) ? -v : v, letra, solto: !sinal && !letra};
+  };
+  if ((m = t.match(new RegExp(`^${n}${h}\\s*[,;/]?\\s*${n}${h}$`)))) { a = um(...m.slice(1, 7)); b = um(...m.slice(7, 13)); }
+  else if ((m = t.match(new RegExp(`^([NSLEOW])\\s*${n}\\s*[,;/]?\\s*([NSLEOW])\\s*${n}$`)))) { a = um(...m.slice(2, 7), m[1]); b = um(...m.slice(8, 13), m[7]); }
+  else if ((m = t.match(new RegExp(`^${n}${sep}${n}$`)))) { a = um(...m.slice(1, 6)); b = um(...m.slice(6, 11)); }
+  if (!a || !b) return null;
+  const lat = x => Math.abs(x.v) > 17 && Math.abs(x.v) < 24.3, lng = x => Math.abs(x.v) > 50.7 && Math.abs(x.v) < 58.4;
+  if (/[LEOW]/.test(a.letra) && /[NS]/.test(b.letra) || !a.letra && !b.letra && lng(a) && lat(b)) [a, b] = [b, a]; // veio longitude primeiro
+  if (/[LEOW]/.test(a.letra) || /[NS]/.test(b.letra)) return null;
+  // em MS as duas são negativas: sem sinal e sem letra, só pode ser esquecimento
+  if (lat(a) && lng(b)) for (const x of [a, b]) if (x.solto) x.v = -x.v;
+  const p = [a.v, b.v].map(x => Math.round(x * 1e6) / 1e6);
+  return lat(a) && lng(b) && a.v < 0 && b.v < 0 ? {p, t: p.join(', ')} : {fora: true};
+};
 const provavel = (lat, lng, r, aviso = '') => {
   const v = candidatos(lat, lng);
   if (feed >= 0) { feed = -1; }
@@ -527,8 +549,8 @@ const achaCidade = q => {
 
 $('busca').oninput = async () => {
   const eu = ++vez;
-  const s = norm(V('busca')), r = [], cc = s.match(/^(-?\d{1,2}[.,]\d+)\s*[,;\s]\s*(-?\d{1,3}[.,]\d+)$/), dg = s.replace(/\D/g, '');
-  if (cc) { const [a, b] = [cc[1], cc[2]].map(x => +x.replace(',', '.')); r.push({t: 'Ir para a coordenada', s: a + ', ' + b, f: () => provavel(a, b, 'Coordenada ' + a + ', ' + b)}); }
+  const s = norm(V('busca')), r = [], cc = lerCoord(V('busca')), dg = s.replace(/\D/g, '');
+  if (cc) { if (!cc.fora) r.push({t: 'Ir para a coordenada', s: cc.t, f: () => provavel(...cc.p, 'Coordenada ' + cc.t)}); }
   else if (s.length > 1) {
     const sm = s.replace(/[\s,-]+MS$/, '');
     for (const c of cidades) if (c.id !== cid && s.length > 2) {
@@ -545,7 +567,7 @@ $('busca').oninput = async () => {
       for (const t of T) if (t.id.startsWith(dg)) { r.push({t: titulo(t), s: 'cód. ' + t.id, f: () => abre(t, true)}); if (r.length > 12) break; }
     }
   }
-  const vazio = '<p class="mut">Nada encontrado. Tente só parte do nome da rua e o número, o bairro, o CEP ou uma coordenada (-20.46, -54.62).</p>';
+  const vazio = cc ? '<p class="mut">Esta coordenada fica fora de Mato Grosso do Sul. Confira os números.</p>' : '<p class="mut">Nada encontrado. Tente só parte do nome da rua e o número, o bairro, o CEP ou uma coordenada (-20.46, -54.62).</p>';
   if (cc || s.length < 3 || /^[\d-]+$/.test(s)) return lista($('achados'), s.length > 1 && !r.length ? vazio : '', r.slice(0, 10));
   if (!ruasOk) lista($('achados'), '<p class="mut">Carregando endereços…</p>', r.slice(0, 5));
   try {
@@ -680,9 +702,9 @@ const lote = async () => {
     const R = await carregaRuas(); ruasOk = true; let ok = 0, conf = 0, nao = 0; const novos = [];
     for (const [i, l] of L.entries()) {
       if (i % 10 === 9) { $('pmsg').textContent = `Procurando… ${i + 1} de ${L.length}`; await new Promise(r => setTimeout(r)); }
-      const [end, k = '', ...n] = l.split(/[;\t]/).map(x => x.trim()), num = parseFloat(k.replace(/kw/i, '').replace(',', '.')), E = enderecos(norm(end), R).filter(o => o.p), c = E.filter(o => o.certo), e = c[0] || E[0];
+      const [end, k = '', ...n] = l.split(/[;\t]/).map(x => x.trim()), num = parseFloat(k.replace(/kw/i, '').replace(',', '.')), co = lerCoord(end), E = co ? co.fora ? [] : [{p: co.p, r: 'Coordenada ' + co.t, certo: true}] : enderecos(norm(end), R).filter(o => o.p), c = E.filter(o => o.certo), e = c[0] || E[0];
       const p = {nome: n.join(' '), kw: num > 0 ? Math.min(num, 5000) : 0, end, aviso: ''};
-      if (!e) { p.aviso = 'Endereço não encontrado. Busque no mapa e salve por lá.'; nao++; }
+      if (!e) { p.aviso = co ? 'Coordenada fora de Mato Grosso do Sul. Confira os números.' : 'Endereço não encontrado. Busque no mapa e salve por lá.'; nao++; }
       else {
         const v = candidatos(...e.p); p.end = e.r; p.ll = e.p; p.tid = v[0]?.t.id || '';
         if (!c.length) p.aviso = `Usei o número mais próximo de: ${end}`; else if (c.length > 1) p.aviso = `Há ${c.length} endereços parecidos. Confira o bairro.`; else if (!v.length) p.aviso = 'Sem rede de baixa tensão a menos de 100 m.'; else if (v[1] && v[1].d - v[0].d < 10) p.aviso = `Dúvida: pode ser o de ${nf(v[1].t.kva, 1)} kVA, código ${v[1].t.id}.`;
